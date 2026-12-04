@@ -1,0 +1,110 @@
+{
+  "name": "shared-kink",
+  "classes": [
+    {
+      "id": "R",
+      "reserve": true
+    },
+    {
+      "id": "F",
+      "reserve": false
+    }
+  ],
+  "supplies": [
+    {
+      "id": "r1",
+      "classId": "R",
+      "mass": 6
+    },
+    {
+      "id": "f1",
+      "classId": "F",
+      "mass": 6
+    }
+  ],
+  "demands": [
+    {
+      "id": "rd",
+      "classId": "R",
+      "mass": 6
+    },
+    {
+      "id": "fd",
+      "classId": "F",
+      "mass": 6
+    }
+  ],
+  "services": [
+    {
+      "id": "s1",
+      "capacity": 6
+    },
+    {
+      "id": "s2",
+      "capacity": 8
+    }
+  ],
+  "lanes": [
+    {
+      "id": "r-s1",
+      "classId": "R",
+      "from": "r1",
+      "service": "s1",
+      "to": "rd",
+      "base": 0,
+      "feature": [
+        1
+      ]
+    },
+    {
+      "id": "r-s2",
+      "classId": "R",
+      "from": "r1",
+      "service": "s2",
+      "to": "rd",
+      "base": 2,
+      "feature": [
+        0
+      ]
+    },
+    {
+      "id": "f-s1",
+      "classId": "F",
+      "from": "f1",
+      "service": "s1",
+      "to": "fd",
+      "base": 0,
+      "feature": [
+        0
+      ]
+    },
+    {
+      "id": "f-s2",
+      "classId": "F",
+      "from": "f1",
+      "service": "s2",
+      "to": "fd",
+      "base": 2,
+      "feature": [
+        0
+      ]
+    }
+  ],
+  "reservations": [
+    {
+      "id": "res-r",
+      "classId": "R",
+      "required": 3,
+      "services": [
+        "s1",
+        "s2"
+      ]
+    }
+  ],
+  "features": [
+    "swing"
+  ],
+  "coefficients": [
+    0
+  ]
+}

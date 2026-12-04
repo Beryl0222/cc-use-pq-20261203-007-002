@@ -71,7 +71,26 @@ export async function acceptance() {
     wrong=invoke(['verify',file('altered')]);
     a.equal(wrong.status,2);
     a.equal(JSON.parse(wrong.stdout).equal,false);
-    return {converged:r.state,sweeps:r.sweeps,residual:r.residual,derivative:tangent.error,replayed:true};
+    const examples=fileURLToPath(new URL('../../examples/',import.meta.url));
+    const before=join(examples,'shared-before.json');
+    const after=join(examples,'shared-after.json');
+    const shared=run('shared-solve',before,file('shared-before'));
+    a.equal(shared.state,'feasible');
+    a.ok(shared.full>=1);
+    const late=run('shared-solve',after,file('shared-after'));
+    a.equal(late.state,'feasible');
+    const afterDoc=await get<any>('shared-after');
+    a.equal(afterDoc.lanes.find((l:any)=>l.id==='r-s1').flow,8);
+    a.equal(afterDoc.lanes.find((l:any)=>l.id==='f-s1').flow,0);
+    const release=run('shared-release',before,after,file('shared-release'));
+    a.equal(release.state,'feasible');
+    a.ok(release.released>=10);
+    await put('margin-req',{observations:[{lane:'f-s1',value:3,weight:1}],step:.01,kink:.02});
+    const margin=run('shared-margin',join(examples,'shared-kink.json'),file('margin-req'),file('margin'));
+    a.equal(margin.state,'kink');
+    a.equal(margin.blocked,1);
+    return {converged:r.state,sweeps:r.sweeps,residual:r.residual,derivative:tangent.error,replayed:true,
+      sharedReserve:afterDoc.classes.find((c:any)=>c.reserve).reservedMet,released:release.released};
   } finally {
     await rm(root,{recursive:true,force:true});
   }

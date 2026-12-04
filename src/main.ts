@@ -18,6 +18,10 @@ import {checkDirection} from './analysis/check-direction.js';
 import {schedule} from './analysis/jobs.js';
 import {difference} from './analysis/metrics.js';
 import {readProblem,readRules} from './domain/problem.js';
+import {readSharedProblem,readSharedRules} from './domain/shared.js';
+import {allocateJoint,checkClassMarginals} from './analysis/shared-allocate.js';
+import {releaseOnChange} from './analysis/shared-release.js';
+import {sharedFit,sharedMargin} from './analysis/shared-margin.js';
 import {need,quantity,record} from './domain/validate.js';
 import {featureAdjoint,linearRules} from './numeric/adjoint.js';
 
@@ -183,6 +187,54 @@ const methods = {
     await save(output,result);
     return {spent:result.spent,processed:result.processed};
   },
+  async sharedSolve(args:string[]) {
+    count(args,2,3);
+    const [input,output,options]=args;
+    distinguish(output,input,options);
+    const p=readSharedProblem(await read(input));
+    const settings=readSharedRules(await optional(options));
+    const result=allocateJoint(p,settings);
+    const marginals=checkClassMarginals(p,result);
+    await save(output,{...result,marginals});
+    return {
+      state:result.state,
+      total:result.total,
+      full:result.fullServices.length,
+      reservationFailures:result.reservationFailures.length,
+      alternatives:result.alternatives.length,
+    };
+  },
+  async sharedRelease(args:string[]) {
+    count(args,3,4);
+    const [before,after,output,options]=args;
+    distinguish(output,before,after,options);
+    const settings=readSharedRules(await optional(options));
+    const report=releaseOnChange(
+      readSharedProblem(await read(before)),
+      readSharedProblem(await read(after)),
+      settings,
+    );
+    await save(output,report);
+    return {state:report.state,released:report.releasedTotal,newlyFull:report.newlyFull.length};
+  },
+  async sharedMargin(args:string[]) {
+    count(args,3,4);
+    const [input,request,output,options]=args;
+    distinguish(output,input,request,options);
+    const settings=readSharedRules(await optional(options));
+    const report=sharedMargin(readSharedProblem(await read(input)),settings,await read(request));
+    await save(output,report);
+    return {state:report.status,blocked:report.blockedFeatures.length,reactions:report.reactions.length};
+  },
+  async sharedFit(args:string[]) {
+    count(args,3,4);
+    const [input,request,output,options]=args;
+    distinguish(output,input,request,options);
+    const settings=readSharedRules(await optional(options));
+    const report=sharedFit(readSharedProblem(await read(input)),settings,await read(request));
+    await save(output,report);
+    return {moved:report.moved,loss:report.loss,blocked:report.report.blockedFeatures.length};
+  },
 };
 const help=[
   'solve PROBLEM OUTPUT [RULES] [CHECKPOINT]',
@@ -202,7 +254,10 @@ const help=[
   'select PROBLEM REQUEST OUTPUT [RULES]',
   'closures PROBLEM REQUEST OUTPUT [RULES]',
   'batch REQUEST OUTPUT',
-];
+  'shared-solve PROBLEM OUTPUT [RULES]',
+  'shared-release BEFORE AFTER OUTPUT [RULES]',
+  'shared-margin PROBLEM REQUEST OUTPUT [RULES]',
+  'shared-fit PROBLEM REQUEST OUTPUT [RULES]',];
 
 export async function main(argv:string[]) {
   try {
@@ -211,8 +266,9 @@ export async function main(argv:string[]) {
       console.log(canonical({usage:'npm start -- COMMAND ARGUMENTS',commands:help}));
       return 0;
     }
-    need(Object.hasOwn(methods,operation),'未知命令 '+operation);
-    const result=await methods[operation as keyof typeof methods](args);
+    const normalized=operation.replace(/-([a-z])/g,(_,c:string)=>c.toUpperCase());
+    need(Object.hasOwn(methods,normalized),'未知命令 '+operation);
+    const result=await methods[normalized as keyof typeof methods](args);
     console.log(canonical(result));
     return 'equal' in result && !result.equal ? 2 : 0;
   } catch (error) {

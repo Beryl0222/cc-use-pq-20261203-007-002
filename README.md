@@ -31,4 +31,16 @@ npm run acceptance
 - `closures` 接收若干带名称的断边组，分别从相同的未执行计划重新求解。`frontier` 批量比较参数；`select` 对每组结果应用调用方的上下界后保留互不压倒的候选。
 - `batch` 在一次可控预算下顺次处理多个独立算例。用 `npm start -- help` 查看所有参数。
 
+## 双货类共用接续
+
+`shared-*` 系列处理两个货类共用同一接续班次容量的联合分配。标记 `reserve` 的货类持有已确认保留运力（硬约束，只能在登记的 `services` 内兑现），另一货类只能使用前者尚未实际占用的共用容量。联合在同一张网络上求解，因此不会出现各自软分配后重复占用同一车位，也不做硬性固定切分而制造缺口。
+
+输入字段：`classes`（恰好一个保留类）、按货类归属的 `supplies`/`demands`、带共用 `capacity` 的 `services`、带 `classId`/`service` 与代价特征的 `lanes`、以及 `reservations`（每条声明 `required` 与可兑现班次）。保留量先经最大流做可行性扫描，再以带下界的最小费用流钉进可兑现班次；词法权重保证在满足保留优先级的前提下最小化运输代价。
+
+- `shared-solve PROBLEM OUTPUT [RULES]` 输出逐车道流、逐货类账目（含 `reservedMet`/`reservedShort`，未满足保证绝不计入 `arranged`）、班次占用与已满清单、还能真实消费的替代 `alternatives`（`headroom` 为该车道在供给与班次共用容量下的可再消费量，`demandRoom` 单列需求节点余量；为零表示只能靠其他车道改道让出）及按货类拆分的班次影子价。每条车道在网络中是独立链，车道身份不会被共享容量的汇流打散。
+- `shared-release BEFORE AFTER OUTPUT [RULES]` 支持先报部分货量：资料改变后逐车道给出强制退回量与剩余可消费量，汇总安全释放总量与新满班次。
+- `shared-margin PROBLEM REQUEST OUTPUT [RULES]` 从一类货物的观测回传代价影响，对每个特征做双侧有限差分。共享上限与保留约束同时接近改变、双侧斜率不一致时判为折点，只给次梯度区间并把该特征列入 `blockedFeatures`，同时报告另一货类在服务级的真实位移；可微特征才进入 `safePriceDirection`。
+- `shared-fit PROBLEM REQUEST OUTPUT [RULES]` 沿可微特征做投影梯度更新，折点特征保持冻结并回传限制。
+- 状态 `reservation-infeasible` 单列哪条保留量、在哪些班次缺多少；`fullServices` 指出哪处共同容量已满。示例见 `examples/shared-before.json`、`shared-after.json`（同一班次晚到一笔保留需求的对照）、`shared-kink.json`（双侧不可微对照）与 `shared-infeasible.json`。
+
 核心入口也可通过 `artifact/run`、`support/prepare` 和 `numeric/adjoint` 独立调用，数值求解只依赖本地数据。

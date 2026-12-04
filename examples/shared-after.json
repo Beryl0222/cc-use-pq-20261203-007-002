@@ -1,0 +1,115 @@
+{
+  "name": "shared-transfer-after",
+  "classes": [
+    {
+      "id": "R",
+      "reserve": true
+    },
+    {
+      "id": "F",
+      "reserve": false
+    }
+  ],
+  "supplies": [
+    {
+      "id": "r1",
+      "classId": "R",
+      "mass": 10
+    },
+    {
+      "id": "f1",
+      "classId": "F",
+      "mass": 10
+    }
+  ],
+  "demands": [
+    {
+      "id": "rd",
+      "classId": "R",
+      "mass": 10
+    },
+    {
+      "id": "fd",
+      "classId": "F",
+      "mass": 10
+    }
+  ],
+  "services": [
+    {
+      "id": "s1",
+      "capacity": 8
+    },
+    {
+      "id": "s2",
+      "capacity": 12
+    }
+  ],
+  "lanes": [
+    {
+      "id": "r-s1",
+      "classId": "R",
+      "from": "r1",
+      "service": "s1",
+      "to": "rd",
+      "base": 0,
+      "feature": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "r-s2",
+      "classId": "R",
+      "from": "r1",
+      "service": "s2",
+      "to": "rd",
+      "base": 2,
+      "feature": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "f-s1",
+      "classId": "F",
+      "from": "f1",
+      "service": "s1",
+      "to": "fd",
+      "base": 0,
+      "feature": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "f-s2",
+      "classId": "F",
+      "from": "f1",
+      "service": "s2",
+      "to": "fd",
+      "base": 5,
+      "feature": [
+        0,
+        1
+      ]
+    }
+  ],
+  "reservations": [
+    {
+      "id": "res-r",
+      "classId": "R",
+      "required": 8,
+      "services": [
+        "s1"
+      ]
+    }
+  ],
+  "features": [
+    "cold",
+    "common"
+  ],
+  "coefficients": [
+    0,
+    0
+  ]
+}
